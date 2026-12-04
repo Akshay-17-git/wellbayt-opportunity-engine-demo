@@ -4,7 +4,7 @@ A portfolio demo and private live workflow for evidence-led company qualificatio
 
 The public sandbox at `app.py` is intentionally offline: it uses fictional inputs, makes no provider calls, has no API keys, does not retain shared records, and cannot send emails. Do not enter real prospect details. Its Instantly panel previews the request shape only.
 
-This repository also contains `operator_app.py`, a separate entrypoint for the original live workflow. Deploy it as a **private** Streamlit app with server-side Secrets and invite-only viewer access. It has an additional operator-password gate. Keep the public sandbox and private operator app as separate Streamlit deployments.
+This repository also contains `operator_app.py`, a separate entrypoint for the original live workflow. Deploy it as a **private** Streamlit app with server-side Secrets and invite-only viewer access. Keep the public sandbox and private operator app as separate Streamlit deployments.
 
 ## What visitors can try in the public sandbox
 
@@ -32,7 +32,7 @@ Deploy this repository on Streamlit Community Cloud with `app.py` as the entrypo
 
 1. Create a second Streamlit app from this repository and select `operator_app.py` as the entrypoint.
 2. Set app visibility to **Only specific people can view this app**. Invite only the people who should access real prospect data.
-3. Add provider credentials and a long, unique `OPERATOR_ACCESS_PASSWORD` in that app's Streamlit Secrets. Set `DEMO_MODE = "false"`. Do not commit secrets or local customer data.
+3. Add provider credentials in that app's Streamlit Secrets. Set `LIVE_OPERATOR_ENABLED = "true"` and `DEMO_MODE = "false"`. Do not commit secrets or local customer data.
 4. Start with paid contact reveal and Parallel calls off. Add Instantly credentials only after checking the campaign state; enrollment into an active campaign may send.
 
 See [PRIVATE_OPERATOR_DEPLOYMENT.md](PRIVATE_OPERATOR_DEPLOYMENT.md) for exact secret names, storage limits and integration boundaries.

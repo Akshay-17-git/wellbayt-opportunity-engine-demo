@@ -13,31 +13,14 @@ from engine.instantly import enroll_record, TERMINAL_OUTREACH_STATES
 
 st.set_page_config(page_title="Wellbayt Opportunity Engine", page_icon="🟢", layout="wide")
 
-# Private operator deployment: require its own strong password even if Streamlit
-# visibility is accidentally changed. Secrets are read server-side only.
-import hmac
-
-operator_password = env("OPERATOR_ACCESS_PASSWORD")
-if not operator_password:
-    st.error("Operator access is not configured. Set OPERATOR_ACCESS_PASSWORD in Streamlit Secrets.")
-    st.stop()
-if not st.session_state.get("operator_authed"):
-    st.title("🟢 Wellbayt Opportunity Engine · Operator")
-    st.caption("Private live workspace. The public portfolio sandbox is a separate app.")
-    entered = st.text_input("Operator password", type="password")
-    if st.button("Unlock", type="primary"):
-        attempts = int(st.session_state.get("operator_attempts", 0))
-        if attempts >= 5:
-            st.error("Too many attempts in this session. Refresh the page to retry.")
-        elif hmac.compare_digest(entered, operator_password):
-            st.session_state["operator_authed"] = True
-            st.rerun()
-        else:
-            st.session_state["operator_attempts"] = attempts + 1
-            st.error("Password did not match.")
+# Keep this entrypoint behind Streamlit's invite-only viewer access. The public
+# sandbox is a separate app. A second switch makes an accidental public deploy
+# fail closed until its operator explicitly enables live mode in Streamlit Secrets.
+if env("LIVE_OPERATOR_ENABLED", "false").lower() not in ("1", "true", "yes"):
+    st.error("The private operator app is disabled. Set LIVE_OPERATOR_ENABLED=true in its Streamlit Secrets.")
     st.stop()
 if env("DEMO_MODE", "true").lower() in ("1", "true", "yes"):
-    st.error("Live providers are disabled. Set DEMO_MODE=false in Streamlit Secrets after adding credentials.")
+    st.error("Live providers are disabled. Set DEMO_MODE=false in the private app's Streamlit Secrets.")
     st.stop()
 TIER_COLOR = {"priority": "#16a34a", "standard": "#2563eb", "nurture": "#d97706", "reject": "#dc2626"}
 MAX_SEQUENCE_TOUCHES = MAX_FOLLOWUP_STEPS + 1
