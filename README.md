@@ -1,48 +1,57 @@
-# Wellbayt Opportunity Engine — Public Sandbox + Private Operator App
+# Wellbayt Opportunity Engine — Public Sandbox
 
-A portfolio demo and private live workflow for evidence-led company qualification and outreach.
+A safe, interactive portfolio demo of an evidence-led company qualification and outreach workflow.
 
-The public sandbox at `app.py` is intentionally offline: it uses fictional inputs, makes no provider calls, has no API keys, does not retain shared records, and cannot send emails. Do not enter real prospect details. Its Instantly panel previews the request shape only.
+**The hosted sandbox is intentionally offline:** it uses fictional input, makes no provider calls, has no API keys, does not retain shared records, and cannot send emails. Do not enter real prospect details. The Instantly screen previews the request shape only.
 
-This repository also contains `operator_app.py`, a separate entrypoint for the original live workflow. Deploy it as a **private** Streamlit app with server-side Secrets and invite-only viewer access. Keep the public sandbox and private operator app as separate Streamlit deployments.
-
-## What visitors can try in the public sandbox
+## What visitors can try
 
 - Change the trigger, event age, UAE presence, headcount, buyer and evidence quality.
-- See the deterministic Python rubric produce a score, tier and holds.
+- See the real deterministic Python rubric produce a score, tier and holds.
 - Explore first-touch and 3–5 follow-up drafts using the three round-robin styles and distinct value angles.
 - Preview a one-lead Instantly API v2 payload and see how reply, bounce and unsubscribe events affect status.
 
-Everything in the sample record is synthetic. The `.example` website and email are placeholders and cannot receive mail. This is a workflow demonstration, not a production shared CRM.
+Everything in the sample record is synthetic. The `.example` website and email are placeholders and cannot receive email. This is a workflow demonstration, not a claim about a real company or a production-ready shared CRM.
 
 ## Run locally
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy the public sandbox
+## Deploy on Streamlit Community Cloud
 
-Deploy this repository on Streamlit Community Cloud with `app.py` as the entrypoint. No secrets are required. Keep this app public and on synthetic data.
+1. Create a **new public GitHub repository** for this folder and push the files.
+2. Sign in at [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub and select **Create app**.
+3. Choose the repository, branch `main`, and entry point `app.py`; deploy.
+4. Share the resulting `*.streamlit.app` URL.
 
-## Deploy the private live operator app
+No secrets are required for the public sandbox. Do not paste live provider keys into this public app. Streamlit reads dependencies from `requirements.txt`; keep that file in the repository.
 
-1. Create a second Streamlit app from this repository and select `operator_app.py` as the entrypoint.
-2. Set app visibility to **Only specific people can view this app**. Invite only the people who should access real prospect data.
-3. Add provider credentials in that app's Streamlit Secrets. Set `LIVE_OPERATOR_ENABLED = "true"` and `DEMO_MODE = "false"`. Do not commit secrets or local customer data.
-4. Start with paid contact reveal and Parallel calls off. Add Instantly credentials only after checking the campaign state; enrollment into an active campaign may send.
+## Architecture and boundaries
 
-See [PRIVATE_OPERATOR_DEPLOYMENT.md](PRIVATE_OPERATOR_DEPLOYMENT.md) for exact secret names, storage limits and integration boundaries.
+The repository includes the original API clients for Exa, Crawl4AI, Parallel, Apollo, Prospeo and a language model, along with the Instantly API v2 importer and a separate webhook receiver. Those external services are **not invoked by this public sandbox**. Their outbound-call entry points are blocked while `DEMO_MODE=true`, which is the default. `engine/score.py` and `engine/outreach_templates.py` are the Python decision/drafting logic shown in the demo. `integrations/instantly_preview.py` only builds a preview payload and contains no HTTP client.
 
-## Live workflow and human gates
+The public app keeps state in the browser session. Streamlit Community Cloud storage is not a production database. A private multi-user rollout needs an approved persistent database, access control, monitoring and backups before storing prospect or customer records. The provider modules are included for code review but should only be activated in a private deployment with your own secrets. Locally, set `DEMO_MODE=false` in a private `.env`; in a private Streamlit deployment, store keys in Streamlit Secrets and set `DEMO_MODE=false` there. **Never turn demo mode off or add live keys to this public app.**
 
-The private operator app uses the original research modules: Exa discovery, Crawl4AI reading, Parallel checks (configurable), Apollo firmographics, Prospeo people search, language-model extraction/drafting, deterministic Python scoring, saved-account review, and the separately gated Instantly enrollment step. Instantly enrollment requires reviewer approval, current qualification, a verified contact, a saved draft and separate confirmation. Enrollment into an active campaign can start sending immediately.
+## Instantly: what is connected and what is simulated
 
-The webhook receiver is a separate process and is not started by the Streamlit entrypoint. Do not rely on webhook behavior until it is deployed and configured separately.
+The portfolio app displays the integration boundary and request shape. It does **not** connect to your Instantly workspace. The private project contains opt-in API v2 lead-import and webhook modules; that workflow requires a private deployment, a scoped API key and campaign configuration. Importing a lead into an active campaign may start the sequence, so human review and campaign checks remain mandatory. See [INSTANTLY_CONNECTION.md](INSTANTLY_CONNECTION.md).
 
-## Storage and security
+## Files
 
-`.env`, Streamlit secrets, local databases and run logs are excluded by `.gitignore`. Never add API keys, live prospect data, local database files or run logs to GitHub. The public app must remain synthetic-only. Community Cloud's local filesystem is not durable storage, so the operator app is a private interview/demo workspace, not a production CRM. Before relying on persistent account records, migrate storage to managed PostgreSQL with backups and access controls.
+- `app.py` — offline interactive Streamlit sandbox
+- `engine/score.py` — deterministic score, gates and 90-day trigger rule
+- `engine/outreach_templates.py` — follow-up rotation and fallback copy
+- `engine/instantly.py`, `engine/clients/instantly.py` — private integration reference code; never called by the public sandbox
+- `engine/instantly_webhook_server.py` — private webhook receiver reference
+- `engine/research.py`, `engine/discover.py`, `engine/clients/` — original research and enrichment pipeline source, not invoked by the public app
+- `integrations/instantly_preview.py` — safe preview payload builder; no network call
+- `prompts/` — approved offer and drafting rules used by the original project
+
+## Security
+
+`.env`, Streamlit secrets, local databases and run logs are excluded by `.gitignore`. Keep public deployments on synthetic data and do not add real API keys or personal prospect records to a public repository. The offer prompts include Wellbayt-specific copy; review them before redistributing this repo.
